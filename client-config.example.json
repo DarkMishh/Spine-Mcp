@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "spine-animation": {
+      "command": "C:/Projects/Spine-Mcp/.venv/Scripts/python.exe",
+      "args": ["C:/Projects/Spine-Mcp/server.py", "--transport", "stdio"],
+      "env": { "SPINE_INSTALL_DIR": "C:/Tools/Spine" }
+    }
+  }
+}
