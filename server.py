@@ -10,6 +10,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import zlib
 from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -376,6 +377,23 @@ def import_project(path: str, output: str, skeleton_name: str = "character") -> 
         result = cli(["-i", str(source(path)), "-o", str(p), "-r", skeleton_name])
         if not p.is_file() or not p.stat().st_size:
             raise ValueError(f"CLI returned without creating project: {result}")
+        # The 3.8.75 CLI expands JSON paths to machine-specific paths.
+        # Only modify fresh CLI output, and only for known workspace folders.
+        from portable import relocate
+        images = (source(path).parent / (d.get("skeleton", {}).get("images") or "images")).resolve()
+        if images.is_relative_to(WORK) and images.is_dir():
+            try:
+                portable = relocate(p, images)
+            except (ValueError, zlib.error) as exc:
+                result["warning"] = f"Original CLI paths retained: {exc}"
+            else:
+                with tempfile.TemporaryDirectory(dir=p.parent) as tmp:
+                    candidate = Path(tmp) / p.name
+                    candidate.write_bytes(portable)
+                    candidate.replace(p)
+                result["images"] = Path(os.path.relpath(images, p.parent)).as_posix()
+        else:
+            result["warning"] = "Images outside workspace or missing. Original CLI paths retained."
         return {"path": str(p), **result}
 
 
